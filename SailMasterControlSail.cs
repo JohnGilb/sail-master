@@ -91,6 +91,16 @@ namespace SailMaster
             }
         }
 
+        /// <summary>
+        /// Returns every registered controller, including those that are not yet
+        /// ready or controllable.  Used by the save/load integration to look up
+        /// sails by identifier immediately after a game load.
+        /// </summary>
+        internal static IReadOnlyList<SailMasterControlSail> GetAllControllers()
+        {
+            return controllers;
+        }
+
         public static void SetAutoTrimEnabled(bool enabled)
         {
             AutoTrimEnabled = enabled;
@@ -108,6 +118,19 @@ namespace SailMaster
         public string DisplayName => SafeSailName();
 
         public string CategoryName => sail == null ? "unknown" : sail.category.ToString();
+
+        /// <summary>
+        /// A stable, scene-unique identifier built from the sail's full transform
+        /// path (e.g. "Ship(Clone)/Mast/MainSail").  Used to persist group
+        /// membership across save/load cycles.
+        /// </summary>
+        public string SaveIdentifier => sail != null ? GetTransformPath(sail.transform) : null;
+
+        private static string GetTransformPath(Transform t)
+        {
+            if (t.parent == null) return t.name;
+            return GetTransformPath(t.parent) + "/" + t.name;
+        }
 
         public IReadOnlyList<TrimPoint> TrimPoints => trimPoints;
 

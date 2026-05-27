@@ -31,12 +31,21 @@
       <HintPath>..\Newtonsoft.Json.dll</HintPath>
       <Private>True</Private>
     </Reference>
+    <!-- Optional soft dependency: save/load sail groups when this is installed.
+         Set Private=False so the DLL is not bundled with SailMaster — players
+         install ModSaveBackups separately if they want persistence. -->
+    <Reference Include="ModSaveBackups">
+      <HintPath>..\ModSaveBackups.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="SailMasterMain.cs" />
     <Compile Include="SailMasterProfiler.cs" />
     <Compile Include="SailMasterPatches.cs" />
+    <Compile Include="SailMasterSaveData.cs" />
+    <Compile Include="SailMasterSavePatches.cs" />
     <Compile Include="SailMasterControlSail.cs" />
     <Compile Include="SailMasterNavigationController.cs" />
     <Compile Include="SailMasterGui.cs" />

@@ -1261,5 +1261,60 @@ namespace SailMaster
                 group.RemoveWhere(sail => sail == null || !visibleSails.Contains(sail));
             }
         }
+
+        // ── Save / load helpers ──────────────────────────────────────────────
+
+        /// <summary>
+        /// Serialises current group memberships as lists of sail identifiers.
+        /// Returns one list per group (6 total), each containing the
+        /// <see cref="SailMasterControlSail.SaveIdentifier"/> of every member.
+        /// </summary>
+        internal List<List<string>> GetGroupSaveData()
+        {
+            var result = new List<List<string>>(groups.Length);
+            foreach (var group in groups)
+            {
+                var members = new List<string>();
+                foreach (var sail in group)
+                {
+                    var id = sail?.SaveIdentifier;
+                    if (id != null) members.Add(id);
+                }
+                result.Add(members);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Restores group memberships from previously saved identifier lists.
+        /// Sails that are no longer present in the scene are silently skipped.
+        /// </summary>
+        internal void ApplyGroupSaveData(List<List<string>> data)
+        {
+            if (data == null) return;
+
+            // Build a lookup from identifier → controller for all known sails.
+            var lookup = new Dictionary<string, SailMasterControlSail>();
+            foreach (var controller in SailMasterControlSail.GetAllControllers())
+            {
+                if (controller == null) continue;
+                var id = controller.SaveIdentifier;
+                if (id != null && !lookup.ContainsKey(id))
+                    lookup[id] = controller;
+            }
+
+            for (int i = 0; i < groups.Length && i < data.Count; i++)
+            {
+                groups[i].Clear();
+                var members = data[i];
+                if (members == null) continue;
+
+                foreach (var id in members)
+                {
+                    if (lookup.TryGetValue(id, out var controller))
+                        groups[i].Add(controller);
+                }
+            }
+        }
     }
 }

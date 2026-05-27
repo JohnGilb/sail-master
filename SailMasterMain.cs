@@ -7,9 +7,18 @@ using UnityEngine;
 namespace SailMaster
 {
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+    // ModSaveBackups is optional: sail groups are saved/loaded when it is
+    // present, but SailMaster works normally without it.
+    [BepInDependency("com.raddude.modsavebackups", BepInDependency.DependencyFlags.SoftDependency)]
     public class SailMasterMain : BaseUnityPlugin
     {
         internal static new ManualLogSource Logger;
+
+        /// <summary>The running plugin instance; available after Awake.</summary>
+        internal static SailMasterMain Instance { get; private set; }
+
+        /// <summary>The GUI component; available after Awake.</summary>
+        internal static SailMasterGui Gui { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> allSailsKey;
         internal static ConfigEntry<KeyboardShortcut> group1SailsKey;
@@ -30,10 +39,9 @@ namespace SailMaster
         internal static ConfigEntry<int> simulatedSailRows;
         internal static ConfigEntry<int> simulatedTrimControlsPerSail;
 
-        private SailMasterGui gui;
-
         private void Awake()
         {
+            Instance = this;
             Logger = base.Logger;
 
             allSailsKey = Config.Bind("Hotkeys", "All Sails", new KeyboardShortcut(KeyCode.Alpha0), "Raise or lower all controllable sails.");
@@ -55,10 +63,33 @@ namespace SailMaster
             simulatedSailRows = Config.Bind("Debug", "Simulated Sail Rows", 0, "Add non-interactive fake sail rows to the GUI for layout testing.");
             simulatedTrimControlsPerSail = Config.Bind("Debug", "Simulated Trim Controls Per Sail", 1, "Trim controls shown on each simulated sail row.");
 
-            new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll();
-            gui = gameObject.AddComponent<SailMasterGui>();
-            gui.Visible = showGuiOnStart.Value;
+            var harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
+            harmony.PatchAll();
+            TryInitSaveIntegration(harmony);
+
+            Gui = gameObject.AddComponent<SailMasterGui>();
+            Gui.Visible = showGuiOnStart.Value;
             Logger.LogInfo("SailMaster loaded.");
+        }
+
+        private static void TryInitSaveIntegration(Harmony harmony)
+        {
+            const string modSaveBackupsGuid = "com.raddude.modsavebackups";
+            if (!BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(modSaveBackupsGuid))
+            {
+                Logger.LogInfo("ModSaveBackups not found — sail group save/load is disabled.");
+                return;
+            }
+
+            try
+            {
+                SailMasterSavePatches.Apply(harmony);
+                Logger.LogInfo("ModSaveBackups found — sail group save/load enabled.");
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogWarning($"Failed to initialize ModSaveBackups integration: {ex}");
+            }
         }
 
         private void Update()
